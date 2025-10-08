@@ -1,7 +1,9 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 const isProtectedRoute = createRouteMatcher("/user-profile");
 const isPublicRoute = createRouteMatcher(["/", "/sign-in(.*)", "/sign-up(.*)"]);
+const isAdminRoute = createRouteMatcher("/admin");
 
 export default  clerkMiddleware(async (auth, req) => {
     // if (isProtectedRoute(req)) {
@@ -10,6 +12,11 @@ export default  clerkMiddleware(async (auth, req) => {
 
     if (!isPublicRoute(req)) {
         await auth.protect();
+    }
+    
+    if(isAdminRoute(req) &&
+        (await auth()).sessionClaims?.metadata.role !== "admin") {
+        return NextResponse.redirect(new URL("/", req.url));
     }
 });
 
